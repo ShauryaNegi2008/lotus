@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Lotus</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1F1425">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="css/style.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Work+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<!-- ===================== LOCK SCREEN ===================== -->
+<section id="screen-lock" class="screen screen--lock active">
+  <div class="lock-thread" aria-hidden="true"></div>
+  <div class="lock-content">
+    <p class="lock-eyebrow">for the two of us</p>
+    <h1 class="lock-title">Lotus</h1>
+
+    <!-- Step 1: Google sign-in -->
+    <div id="lock-step-google" class="lock-step">
+      <button id="google-signin-btn" class="solid-btn" style="width:100%;">Connect Google Drive</button>
+      <p id="google-status" class="lock-error" hidden style="color:var(--soft-text-dim);"></p>
+    </div>
+
+    <!-- Step 2a: first-time setup (two passwords) -->
+    <div id="lock-step-setup" class="lock-step" hidden>
+      <p class="screen-sub" style="margin-bottom:14px;">No vault yet — set a password for each of you.</p>
+      <div class="lock-field" style="margin-bottom:10px;">
+        <input type="password" id="setup-pass-you" class="lock-input" placeholder="Your password">
+      </div>
+      <div class="lock-field" style="margin-bottom:14px;">
+        <input type="password" id="setup-pass-her" class="lock-input" placeholder="Her password">
+      </div>
+      <button id="setup-submit" class="solid-btn" style="width:100%;">Create vault</button>
+    </div>
+
+    <!-- Step 2b: returning — pick identity + own password -->
+    <div id="lock-step-login" class="lock-step" hidden>
+      <div class="author-toggle" id="login-who-toggle" style="justify-content:center; margin-bottom:14px;">
+        <button class="author-pill active" data-who="you">You</button>
+        <button class="author-pill" data-who="her">Her</button>
+      </div>
+      <div class="lock-field">
+        <input type="password" id="login-pass-input" class="lock-input" placeholder="Your password">
+        <button id="login-submit" class="lock-submit" aria-label="Unlock">→</button>
+      </div>
+    </div>
+
+    <p id="lock-error" class="lock-error" hidden>That's not it. Try again.</p>
+  </div>
+</section>
+
+<!-- ===================== APP SHELL ===================== -->
+<div id="app-shell" class="app-shell" hidden>
+
+  <!-- Persistent top bar -->
+  <header class="topbar">
+    <span class="topbar-title" id="topbar-title">Home</span>
+    <button id="sos-btn" class="sos-btn" aria-label="Hold for SOS">
+      <span class="sos-ring"></span>
+      <span class="sos-label">SOS</span>
+    </button>
+  </header>
+
+  <main class="screens">
+
+    <!-- ---------- HOME ---------- -->
+    <section id="screen-home" class="screen screen--home active">
+      <div class="counter-scroll" id="counter-scroll">
+        <!-- counter cards injected by JS -->
+      </div>
+      <button id="add-counter-btn" class="ghost-btn add-counter-btn">+ Start a new counter</button>
+
+      <div class="section-block">
+        <div class="section-heading">
+          <span>Recent paras</span>
+          <button class="text-link" data-nav="paras">See all</button>
+        </div>
+        <div id="home-paras-preview" class="paras-preview"></div>
+      </div>
+
+      <div class="section-block">
+        <div class="section-heading">
+          <span>Latest memory</span>
+          <button class="text-link" data-nav="memories">See all</button>
+        </div>
+        <div id="home-memory-preview" class="memory-preview"></div>
+      </div>
+    </section>
+
+    <!-- ---------- MEMORIES / TIMELINE ---------- -->
+    <section id="screen-memories" class="screen screen--memories">
+      <div class="screen-header">
+        <h2>Memories</h2>
+        <p class="screen-sub">Everything, woven in order.</p>
+      </div>
+      <div style="display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap;">
+        <button class="ghost-btn small" data-nav="paras">+ Para</button>
+        <button class="ghost-btn small" data-nav="journal">+ Journal</button>
+        <button class="ghost-btn small" data-nav="album">+ Photo</button>
+      </div>
+      <div class="author-toggle" id="memories-sort-toggle" style="margin-bottom:18px;">
+        <button class="author-pill active" data-sort="new">Newest first</button>
+        <button class="author-pill" data-sort="old">Oldest first</button>
+      </div>
+      <div class="thread-timeline" id="thread-timeline">
+        <!-- timeline entries injected by JS -->
+      </div>
+    </section>
+
+    <!-- ---------- JOURNAL ---------- -->
+    <section id="screen-journal" class="screen screen--journal">
+      <div class="screen-header">
+        <h2>Journal</h2>
+        <p class="screen-sub">Either of you, anytime.</p>
+      </div>
+
+      <div class="paper-card composer">
+        <textarea id="journal-input" class="paper-input" placeholder="Write what's on your mind..." rows="4"></textarea>
+        <div id="journal-photo-preview" style="display:none; margin-top:10px; position:relative;">
+          <img id="journal-photo-preview-img" style="width:100%; max-height:160px; object-fit:cover; border-radius:10px;" />
+          <button id="journal-photo-remove" style="position:absolute; top:6px; right:6px; background:rgba(0,0,0,0.6); color:#fff; border:none; border-radius:50%; width:24px; height:24px;">×</button>
+        </div>
+        <div class="composer-row">
+          <div class="author-toggle" id="journal-author-toggle">
+            <button class="author-pill active" data-author="you">You</button>
+            <button class="author-pill" data-author="her">Her</button>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button id="journal-attach-photo-btn" class="ghost-btn small" type="button" aria-label="Attach photo">📷</button>
+            <button id="journal-save" class="solid-btn small">Save entry</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="journal-list" class="entry-list"></div>
+    </section>
+
+    <!-- ---------- PARAS ---------- -->
+    <section id="screen-paras" class="screen screen--paras">
+      <div class="screen-header">
+        <h2>Paras</h2>
+        <p class="screen-sub">Little things, saved for later.</p>
+      </div>
+
+      <div class="paper-card composer">
+        <textarea id="para-input" class="paper-input" placeholder="Write a para..." rows="3"></textarea>
+        <div class="composer-row">
+          <div class="author-toggle" id="para-author-toggle">
+            <button class="author-pill active" data-author="you">You</button>
+            <button class="author-pill" data-author="her">Her</button>
+          </div>
+          <button id="para-save" class="solid-btn small">Save para</button>
+        </div>
+      </div>
+
+      <div id="paras-list" class="entry-list"></div>
+    </section>
+
+    <!-- ---------- ALBUM ---------- -->
+    <section id="screen-album" class="screen screen--album">
+      <div class="screen-header">
+        <h2>Album</h2>
+        <p class="screen-sub">Every photo, kept safe.</p>
+      </div>
+      <button class="ghost-btn" id="album-add-btn">+ Add a photo</button>
+      <div class="album-grid" id="album-grid"></div>
+    </section>
+
+    <!-- ---------- COMPANION (AI) ---------- -->
+    <section id="screen-companion" class="screen screen--companion">
+      <div class="screen-header">
+        <h2>Companion</h2>
+        <p class="screen-sub">Grounded in what's real between you.</p>
+      </div>
+      <div class="chat-log" id="chat-log">
+        <div class="chat-bubble chat-bubble--ai">
+          Hey. However you're feeling right now — I'm here, and I remember everything you two have shared. What's going on?
+        </div>
+      </div>
+      <div class="chat-composer">
+        <input type="text" id="chat-input" class="chat-input" placeholder="Talk to it...">
+        <button id="chat-send" class="chat-send" aria-label="Send">→</button>
+      </div>
+      <p class="privacy-note">Only ever sees what you've saved here. Nothing leaves the two of you except the single message it needs to answer.</p>
+    </section>
+
+    <!-- ---------- TEXT (between the two of you) ---------- -->
+    <section id="screen-text" class="screen screen--text">
+      <div class="screen-header">
+        <h2>Text</h2>
+        <p class="screen-sub">Just the two of you.</p>
+      </div>
+      <div class="chat-log" id="text-log"></div>
+      <div class="chat-composer">
+        <input type="text" id="text-input" class="chat-input" placeholder="Say something...">
+        <button id="text-send" class="chat-send" aria-label="Send">→</button>
+      </div>
+    </section>
+
+    <!-- ---------- LOCATION ---------- -->
+    <section id="screen-location" class="screen screen--location">
+      <div class="screen-header">
+        <h2>Location</h2>
+        <p class="screen-sub">Only ever when one of you asks.</p>
+      </div>
+
+      <div class="location-card" id="her-location-card">
+        <div class="location-card-head">
+          <span class="location-status-dot"></span>
+          <span>Her location</span>
+        </div>
+        <p class="location-empty">Not sharing right now.</p>
+        <p class="location-countdown" id="her-location-countdown" style="display:none; font-family:var(--font-mono); font-size:11px; color:var(--soft-text-dim); margin:0 0 12px;"></p>
+        <button class="solid-btn small" id="request-location-btn">Ask her to share</button>
+      </div>
+
+      <div class="location-card" id="your-location-card">
+        <div class="location-card-head">
+          <span class="location-status-dot location-status-dot--off"></span>
+          <span>Your location</span>
+        </div>
+        <p class="location-empty">You're not sharing.</p>
+        <p class="location-countdown" id="your-location-countdown" style="display:none; font-family:var(--font-mono); font-size:11px; color:var(--soft-text-dim); margin:0 0 12px;"></p>
+        <button class="ghost-btn small" id="share-location-btn">Share with her</button>
+      </div>
+    </section>
+
+    <!-- ---------- MORE / SETTINGS ---------- -->
+    <section id="screen-more" class="screen screen--more">
+      <div class="screen-header">
+        <h2>More</h2>
+      </div>
+      <ul class="more-list">
+        <li data-nav="counters-manage" style="cursor:pointer;">Counters</li>
+        <li id="change-password-item" style="cursor:pointer;">Change password</li>
+        <li data-nav="storage" style="cursor:pointer;">Storage &amp; sync</li>
+        <li data-nav="sos-settings" style="cursor:pointer;">SOS contact settings</li>
+        <li data-nav="about" style="cursor:pointer;">About Lotus</li>
+      </ul>
+    </section>
+
+    <!-- ---------- STORAGE & SYNC ---------- -->
+    <section id="screen-storage" class="screen screen--storage">
+      <div class="screen-header">
+        <h2>Storage &amp; sync</h2>
+        <p class="screen-sub">Where everything actually lives.</p>
+      </div>
+
+      <div class="location-card">
+        <div class="location-card-head"><span>Drive folder</span></div>
+        <p class="location-empty" id="storage-folder-name">—</p>
+        <button class="ghost-btn small" id="storage-choose-folder-btn">Choose a different folder</button>
+      </div>
+
+      <div class="location-card">
+        <div class="location-card-head"><span>Sync status</span></div>
+        <p class="location-empty" id="storage-sync-status">Not synced yet this session.</p>
+        <button class="ghost-btn small" id="storage-sync-now-btn">Sync now</button>
+      </div>
+
+      <div class="location-card">
+        <div class="location-card-head"><span>What's stored</span></div>
+        <p class="location-empty" style="line-height:1.6;">
+          One encrypted file (<code>paras-vault.enc.json</code>) holds your counters, paras, journal, chat, and photo references — all AES-256-GCM encrypted before it ever leaves your device.<br><br>
+          Photos are stored as separate encrypted files in the same folder.<br><br>
+          Location pings live in a second small encrypted file, refreshed every 30s while sharing is on.<br><br>
+          Google can see file names and sizes, never the contents.
+        </p>
+      </div>
+    </section>
+
+    <!-- ---------- SOS CONTACT SETTINGS ---------- -->
+    <section id="screen-sos-settings" class="screen screen--sos-settings">
+      <div class="screen-header">
+        <h2>SOS contact</h2>
+        <p class="screen-sub">Who gets texted when you hold the SOS button.</p>
+      </div>
+
+      <div class="location-card">
+        <div class="location-card-head"><span>Her phone number</span></div>
+        <p class="location-empty" id="sos-number-display">Not set yet.</p>
+        <div style="display:flex; gap:8px; margin-top:4px;">
+          <button class="ghost-btn small" id="sos-number-edit-btn">Set / change number</button>
+          <button class="ghost-btn small" id="sos-number-test-btn">Send test SMS</button>
+        </div>
+      </div>
+
+      <div class="location-card">
+        <div class="location-card-head"><span>How it works</span></div>
+        <p class="location-empty" style="line-height:1.6;">
+          Stored only on this device — never synced to Drive, never seen by anyone else.<br><br>
+          Holding SOS for 3 seconds grabs your live GPS location and opens your phone's own SMS app, pre-filled with coordinates, a Maps link, and the time. You still have to tap send yourself.
+        </p>
+      </div>
+    </section>
+
+    </section>
+
+    <!-- ---------- MANAGE COUNTERS ---------- -->
+    <section id="screen-counters-manage" class="screen screen--counters-manage">
+      <div class="screen-header">
+        <h2>Counters</h2>
+        <p class="screen-sub">Edit or remove any counter.</p>
+      </div>
+      <button class="ghost-btn small" id="counters-add-btn" style="margin-bottom:16px;">+ Start a new counter</button>
+      <div id="counters-manage-list"></div>
+    </section>
+
+    <!-- ---------- ABOUT ---------- -->
+    <section id="screen-about" class="screen screen--about">
+      <div class="screen-header">
+        <h2>About Lotus</h2>
+        <p class="screen-sub">A private space, just for the two of you.</p>
+      </div>
+
+      <div class="location-card">
+        <div class="location-card-head"><span>What this is</span></div>
+        <p class="location-empty" style="line-height:1.6;">
+          Lotus is a private, two-person app — paras, journal, memories, photos, live location, and a companion that only ever knows what you two have chosen to save. No accounts beyond your own Google Drive, no third party reading your words.
+        </p>
+      </div>
+
+      <div class="location-card">
+        <div class="location-card-head"><span>How your data is protected</span></div>
+        <p class="location-empty" style="line-height:1.6;">
+          Everything is encrypted (AES-256-GCM) on your device before it's ever sent to Drive. Each of you unlocks it with your own password — a master key is wrapped separately for each of you, so neither password alone can be guessed from the other.
+        </p>
+      </div>
+
+      <div class="location-card">
+        <div class="location-card-head"><span>What each part does</span></div>
+        <p class="location-empty" style="line-height:1.6;">
+          <b>Paras</b> — short saved messages, either of you, anytime.<br>
+          <b>Journal</b> — longer entries, optionally with a photo attached.<br>
+          <b>Memories</b> — everything woven into one timeline, sortable either direction.<br>
+          <b>Album</b> — every photo, kept safe.<br>
+          <b>Companion</b> — grounded only in your real journal entries, never invents facts.<br>
+          <b>Text</b> — a private chat between the two of you.<br>
+          <b>Location</b> — live sharing, refreshed every 30 seconds, only when either of you turns it on.<br>
+          <b>SOS</b> — hold 3 seconds to send your live location by SMS and push notification.
+        </p>
+      </div>
+
+      <div class="location-card">
+        <div class="location-card-head"><span>Version</span></div>
+        <p class="location-empty" id="about-version">Lotus 1.0</p>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Bottom navigation -->
+  <nav class="tabbar">
+    <button class="tab active" data-nav="home">
+      <span class="tab-icon">⌂</span><span class="tab-label">Home</span>
+    </button>
+    <button class="tab" data-nav="memories">
+      <span class="tab-icon">≈</span><span class="tab-label">Memories</span>
+    </button>
+    <button class="tab" data-nav="companion">
+      <span class="tab-icon">✦</span><span class="tab-label">Companion</span>
+    </button>
+    <button class="tab" data-nav="text">
+      <span class="tab-icon">✉</span><span class="tab-label">Text</span>
+    </button>
+    <button class="tab" data-nav="location">
+      <span class="tab-icon">◎</span><span class="tab-label">Location</span>
+    </button>
+    <button class="tab" data-nav="more">
+      <span class="tab-icon">⋯</span><span class="tab-label">More</span>
+    </button>
+  </nav>
+</div>
+
+<!-- SOS confirm overlay -->
+<div id="sos-overlay" class="sos-overlay" hidden>
+  <div class="sos-overlay-content">
+    <div class="sos-big-ring"></div>
+    <p class="sos-overlay-text">SOS sent.</p>
+    <p class="sos-overlay-sub">Her location and the time were shared with you.</p>
+    <button id="sos-dismiss" class="ghost-btn small">Close</button>
+  </div>
+</div>
+
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script src="https://apis.google.com/js/api.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-messaging-compat.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

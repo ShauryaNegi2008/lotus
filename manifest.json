@@ -1,0 +1,18 @@
+{
+  "name": "Lotus",
+  "short_name": "Lotus",
+  "description": "A private space, just for the two of you.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#1F1425",
+  "theme_color": "#1F1425",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
